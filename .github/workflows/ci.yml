@@ -8,10 +8,11 @@ on:
 permissions:
   contents: read
 
-# Serialize jobs that bind 127.0.0.1:7321 on shared host-network runners.
+# Cancel stale runs for the same PR or branch only. Browser tests bind a
+# per-run port so concurrent jobs on host-network runners do not collide.
 concurrency:
-  group: todo-list-react-ci
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
@@ -42,11 +43,12 @@ jobs:
 
       - name: Browser project workflow
         env:
-          TODOLIZT_TEST_ORIGIN: http://127.0.0.1:7321
           TODOLIZT_TEST_ARTIFACTS: ${{ runner.temp }}/todolizt-projects-browser
         run: |
           mkdir -p "$TODOLIZT_TEST_ARTIFACTS"
-          npm start -- -H 127.0.0.1 -p 7321 > "$RUNNER_TEMP/next.log" 2>&1 &
+          port=$((20000 + GITHUB_RUN_ID % 20000))
+          export TODOLIZT_TEST_ORIGIN="http://127.0.0.1:${port}"
+          npm start -- -H 127.0.0.1 -p "$port" > "$RUNNER_TEMP/next.log" 2>&1 &
           ready=0
           for _ in $(seq 1 30); do
             if curl -fsS -o /dev/null "$TODOLIZT_TEST_ORIGIN/"; then
