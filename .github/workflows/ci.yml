@@ -41,7 +41,8 @@ jobs:
         run: npm run build
 
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        # Homelab images cannot run apt via sudo; install the browser only.
+        run: npx playwright install chromium
 
       - name: Browser project workflow
         env:
