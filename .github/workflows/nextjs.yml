@@ -1,7 +1,7 @@
 # Compile the Next.js server on candl-ph self-hosted runners, then restart the
 # already-built image on the homelab Docker host at host port 7200.
 
-name: Deploy to homelab
+name: Deploy
 
 on:
   push:
@@ -60,7 +60,7 @@ jobs:
           include-hidden-files: true
 
   deploy:
-    name: Deploy static site
+    name: Deploy
     needs: build
     runs-on: [self-hosted, Linux, X64, homelab, docker]
     timeout-minutes: 10
