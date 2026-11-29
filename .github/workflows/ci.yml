@@ -3,14 +3,20 @@ name: CI
 on:
   pull_request:
   push:
+    branches: ["main"]
 
 permissions:
   contents: read
 
+# Serialize jobs that bind 127.0.0.1:7321 on shared host-network runners.
+concurrency:
+  group: todo-list-react-ci
+  cancel-in-progress: false
+
 jobs:
   check:
     name: Typecheck, test, and browser
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, homelab, docker]
     timeout-minutes: 20
     steps:
       - name: Checkout
