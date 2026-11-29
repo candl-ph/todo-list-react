@@ -40,15 +40,12 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Install Chromium
-        # Homelab images cannot run apt via sudo; install the browser only.
-        run: npx playwright install chromium
-
       - name: Browser project workflow
         env:
           TODOLIZT_TEST_ORIGIN: http://127.0.0.1:7321
           TODOLIZT_TEST_ARTIFACTS: ${{ runner.temp }}/todolizt-projects-browser
         run: |
+          mkdir -p "$TODOLIZT_TEST_ARTIFACTS"
           npm start -- -H 127.0.0.1 -p 7321 > "$RUNNER_TEMP/next.log" 2>&1 &
           ready=0
           for _ in $(seq 1 30); do
@@ -62,4 +59,14 @@ jobs:
             cat "$RUNNER_TEMP/next.log"
             exit 1
           fi
-          npm run test:browser
+          # Homelab images cannot sudo apt; Playwright's image already has Chromium libs.
+          docker run --rm --network host --ipc=host \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
+            -e TODOLIZT_TEST_ORIGIN \
+            -e TODOLIZT_TEST_ARTIFACTS \
+            -v "$PWD:/work" \
+            -v "$TODOLIZT_TEST_ARTIFACTS:$TODOLIZT_TEST_ARTIFACTS" \
+            -w /work \
+            mcr.microsoft.com/playwright:v1.64.1-noble \
+            npm run test:browser
