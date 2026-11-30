@@ -168,9 +168,10 @@ production build as a completed lint check.
 
 The [deploy workflow](.github/workflows/nextjs.yml) starts automatically on
 pushes to **main**, and it can also be started manually from the repository's
-**Actions** tab. GitHub's runners compile the Next.js server. The self-hosted
-runner on homelab1 only loads that finished build into Docker and restarts the
-site.
+**Actions** tab. Both of its jobs run on the candl-ph deploy runners on
+homelab1 (runner group `Default`, labels `self-hosted`, `Linux`, `X64`,
+`docker`, `deploy-homelab1`): Build compiles the Next.js server, then Deploy
+loads that finished build into Docker and restarts the site.
 
 The container publishes host port **7200**. On homelab1 the site is
 `http://127.0.0.1:7200/`.

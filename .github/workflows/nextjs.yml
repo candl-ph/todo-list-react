@@ -1,5 +1,5 @@
-# Compile the Next.js server on candl-ph self-hosted runners, then restart the
-# already-built image on the homelab Docker host at host port 7200.
+# Compile the Next.js server on the candl-ph deploy-homelab1 runners, then
+# restart the already-built image on the homelab Docker host at host port 7200.
 
 name: Deploy
 
@@ -18,7 +18,9 @@ concurrency:
 jobs:
   build:
     name: Build
-    runs-on: [self-hosted, Linux, X64, homelab, docker]
+    runs-on:
+      group: Default
+      labels: [self-hosted, Linux, X64, docker, deploy-homelab1]
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -62,7 +64,9 @@ jobs:
   deploy:
     name: Deploy
     needs: build
-    runs-on: [self-hosted, Linux, X64, homelab, docker]
+    runs-on:
+      group: Default
+      labels: [self-hosted, Linux, X64, docker, deploy-homelab1]
     timeout-minutes: 10
     steps:
       - name: Checkout
