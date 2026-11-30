@@ -1,0 +1,6 @@
+self-hosted-runner:
+  labels:
+    - docker
+    - homelab
+    - public-builds
+    - deploy-homelab1

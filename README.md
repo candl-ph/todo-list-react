@@ -340,3 +340,9 @@ from the locally stored PNG.
 
 The repository does not currently include a project license file. The icon's
 license is separate from any license that may later be selected for the app code.
+
+CI uses the `public-builds` runner group for this public repository. Each attempt
+checks out into `ci-<run-id>-<attempt>` so startup does not clean another run's
+large dependency/build tree. CI removes that directory afterward and stops its
+temporary Next.js server when browser checks exit. Runner connectivity and host
+storage pressure still need to be healthy for checks to finish.

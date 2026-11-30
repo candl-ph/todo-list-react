@@ -17,17 +17,26 @@ concurrency:
 jobs:
   check:
     name: Checks
-    runs-on: [self-hosted, Linux, X64, docker]
+    runs-on:
+      group: public-builds
+      labels: [self-hosted, Linux, X64, docker, public-builds]
+    defaults:
+      run:
+        working-directory: ci-${{ github.run_id }}-${{ github.run_attempt }}
     timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Avoid git clean traversing a previous job's node_modules/.next tree.
+          path: ci-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: ci-${{ github.run_id }}-${{ github.run_attempt }}/package-lock.json
 
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
@@ -48,7 +57,9 @@ jobs:
           mkdir -p "$TODOLIZT_TEST_ARTIFACTS"
           port=$((20000 + GITHUB_RUN_ID % 20000))
           export TODOLIZT_TEST_ORIGIN="http://127.0.0.1:${port}"
-          npm start -- -H 127.0.0.1 -p "$port" > "$RUNNER_TEMP/next.log" 2>&1 &
+          node node_modules/next/dist/bin/next start -H 127.0.0.1 -p "$port" > "$RUNNER_TEMP/next.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
           ready=0
           for _ in $(seq 1 30); do
             if curl -fsS -o /dev/null "$TODOLIZT_TEST_ORIGIN/"; then
@@ -72,3 +83,10 @@ jobs:
             -w /work \
             mcr.microsoft.com/playwright:v1.64.1-noble \
             npm run test:browser
+
+      - name: Remove this attempt's workspace
+        if: always()
+        working-directory: ${{ github.workspace }}
+        env:
+          CI_WORKSPACE: ${{ github.workspace }}/ci-${{ github.run_id }}-${{ github.run_attempt }}
+        run: rm -rf -- "$CI_WORKSPACE"
