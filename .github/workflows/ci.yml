@@ -17,7 +17,7 @@ concurrency:
 jobs:
   check:
     name: Checks
-    runs-on: [self-hosted, Linux, X64, homelab, docker]
+    runs-on: [self-hosted, Linux, X64, docker]
     timeout-minutes: 20
     steps:
       - name: Checkout
