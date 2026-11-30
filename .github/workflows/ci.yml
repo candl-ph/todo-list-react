@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   check:
-    name: Typecheck, test, and browser
+    name: Checks
     runs-on: [self-hosted, Linux, X64, homelab, docker]
     timeout-minutes: 20
     steps:
