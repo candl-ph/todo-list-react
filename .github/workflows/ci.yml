@@ -23,7 +23,7 @@ jobs:
     defaults:
       run:
         working-directory: ci-${{ github.run_id }}-${{ github.run_attempt }}
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
