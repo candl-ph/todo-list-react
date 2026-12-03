@@ -3,24 +3,40 @@ name: CI
 on:
   pull_request:
   push:
+    branches: ["main"]
 
 permissions:
   contents: read
 
+# Cancel stale runs for the same PR or branch only. Browser tests bind a
+# per-run port so concurrent jobs on host-network runners do not collide.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
-    name: Typecheck, test, and browser
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    name: Checks
+    runs-on:
+      group: public-builds
+      labels: [self-hosted, Linux, X64, docker, public-builds]
+    defaults:
+      run:
+        working-directory: ci-${{ github.run_id }}-${{ github.run_attempt }}
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Avoid git clean traversing a previous job's node_modules/.next tree.
+          path: ci-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: ci-${{ github.run_id }}-${{ github.run_attempt }}/package-lock.json
 
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
@@ -34,15 +50,16 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-
       - name: Browser project workflow
         env:
-          TODOLIZT_TEST_ORIGIN: http://127.0.0.1:7321
           TODOLIZT_TEST_ARTIFACTS: ${{ runner.temp }}/todolizt-projects-browser
         run: |
-          npm start -- -H 127.0.0.1 -p 7321 > "$RUNNER_TEMP/next.log" 2>&1 &
+          mkdir -p "$TODOLIZT_TEST_ARTIFACTS"
+          port=$((20000 + GITHUB_RUN_ID % 20000))
+          export TODOLIZT_TEST_ORIGIN="http://127.0.0.1:${port}"
+          node node_modules/next/dist/bin/next start -H 127.0.0.1 -p "$port" > "$RUNNER_TEMP/next.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
           ready=0
           for _ in $(seq 1 30); do
             if curl -fsS -o /dev/null "$TODOLIZT_TEST_ORIGIN/"; then
@@ -55,4 +72,21 @@ jobs:
             cat "$RUNNER_TEMP/next.log"
             exit 1
           fi
-          npm run test:browser
+          # Homelab images cannot sudo apt; Playwright's image already has Chromium libs.
+          docker run --rm --network host --ipc=host \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
+            -e TODOLIZT_TEST_ORIGIN \
+            -e TODOLIZT_TEST_ARTIFACTS \
+            -v "$PWD:/work" \
+            -v "$TODOLIZT_TEST_ARTIFACTS:$TODOLIZT_TEST_ARTIFACTS" \
+            -w /work \
+            mcr.microsoft.com/playwright:v1.64.1-noble \
+            npm run test:browser
+
+      - name: Remove this attempt's workspace
+        if: always()
+        working-directory: ${{ github.workspace }}
+        env:
+          CI_WORKSPACE: ${{ github.workspace }}/ci-${{ github.run_id }}-${{ github.run_attempt }}
+        run: rm -rf -- "$CI_WORKSPACE"

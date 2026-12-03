@@ -1,7 +1,7 @@
-# Compile the Next.js server on GitHub-hosted runners, then restart the
-# already-built image on the homelab1 self-hosted runner at host port 7200.
+# Compile the Next.js server on the candl-ph deploy-homelab1 runners, then
+# restart the already-built image on the homelab Docker host at host port 7200.
 
-name: Deploy to homelab
+name: Deploy
 
 on:
   push:
@@ -17,8 +17,10 @@ concurrency:
 
 jobs:
   build:
-    name: Build server
-    runs-on: ubuntu-latest
+    name: Build
+    runs-on:
+      group: Default
+      labels: [self-hosted, Linux, X64, docker, deploy-homelab1]
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -27,7 +29,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
@@ -60,9 +62,11 @@ jobs:
           include-hidden-files: true
 
   deploy:
-    name: Deploy static site
+    name: Deploy
     needs: build
-    runs-on: self-hosted
+    runs-on:
+      group: Default
+      labels: [self-hosted, Linux, X64, docker, deploy-homelab1]
     timeout-minutes: 10
     steps:
       - name: Checkout

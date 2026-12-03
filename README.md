@@ -168,9 +168,10 @@ production build as a completed lint check.
 
 The [deploy workflow](.github/workflows/nextjs.yml) starts automatically on
 pushes to **main**, and it can also be started manually from the repository's
-**Actions** tab. GitHub's runners compile the Next.js server. The self-hosted
-runner on homelab1 only loads that finished build into Docker and restarts the
-site.
+**Actions** tab. Both of its jobs run on the candl-ph deploy runners on
+homelab1 (runner group `Default`, labels `self-hosted`, `Linux`, `X64`,
+`docker`, `deploy-homelab1`): Build compiles the Next.js server, then Deploy
+loads that finished build into Docker and restarts the site.
 
 The container publishes host port **7200**. On homelab1 the site is
 `http://127.0.0.1:7200/`.
@@ -339,3 +340,9 @@ from the locally stored PNG.
 
 The repository does not currently include a project license file. The icon's
 license is separate from any license that may later be selected for the app code.
+
+CI uses the `public-builds` runner group for this public repository. Each attempt
+checks out into `ci-<run-id>-<attempt>` so startup does not clean another run's
+large dependency/build tree. CI removes that directory afterward and stops its
+temporary Next.js server when browser checks exit. Runner connectivity and host
+storage pressure still need to be healthy for checks to finish.
